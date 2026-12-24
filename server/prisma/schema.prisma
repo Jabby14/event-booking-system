@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ATTENDEE
+  ORGANIZER
+  ADMIN
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  CANCELLED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(ATTENDEE)
+  events       Event[]
+  orders       Order[]
+  createdAt    DateTime @default(now())
+}
+
+model Event {
+  id          String       @id @default(cuid())
+  title       String
+  description String
+  category    String
+  venue       String
+  startsAt    DateTime
+  imageUrl    String?
+  published   Boolean      @default(false)
+  organizerId String
+  organizer   User         @relation(fields: [organizerId], references: [id])
+  ticketTypes TicketType[]
+  createdAt   DateTime     @default(now())
+}
+
+model TicketType {
+  id       String   @id @default(cuid())
+  name     String
+  price    Int // in kobo
+  capacity Int
+  sold     Int      @default(0)
+  eventId  String
+  event    Event    @relation(fields: [eventId], references: [id])
+  tickets  Ticket[]
+}
+
+model Order {
+  id        String      @id @default(cuid())
+  reference String      @unique
+  total     Int
+  status    OrderStatus @default(PENDING)
+  userId    String
+  user      User        @relation(fields: [userId], references: [id])
+  tickets   Ticket[]
+  createdAt DateTime    @default(now())
+}
+
+model Ticket {
+  id           String     @id @default(cuid())
+  code         String     @unique @default(uuid())
+  checkedInAt  DateTime?
+  orderId      String
+  order        Order      @relation(fields: [orderId], references: [id])
+  ticketTypeId String
+  ticketType   TicketType @relation(fields: [ticketTypeId], references: [id])
+}
